@@ -1,7 +1,7 @@
 {
   "name": "Chinese Learning Game",
   "short_name": "ChineseGame",
-  "start_url": "homepage.php",
+  "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",

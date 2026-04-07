@@ -110,3 +110,84 @@ function showhideresults() {
     successTable.style.display = 'none'
   }
 }
+
+function getOfflineSettings() {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return null
+  }
+  try {
+    const rawSettings = window.localStorage.getItem('offlineUserSettings')
+    if (!rawSettings) {
+      return null
+    }
+    return JSON.parse(rawSettings)
+  } catch (_error) {
+    return null
+  }
+}
+
+function saveOfflineSettings(settings) {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return
+  }
+  window.localStorage.setItem('offlineUserSettings', JSON.stringify(settings))
+}
+
+function applyOfflineSettingsToForm(formElement, savedSettings) {
+  if (!formElement || !savedSettings) {
+    return
+  }
+  const difficultySetting = formElement.querySelector('#difficultySetting')
+  const languageSetting = formElement.querySelector('#languageSetting')
+  const gamemodeSetting = formElement.querySelector('#gamemodeSetting')
+
+  if (difficultySetting && savedSettings.difficultySetting) {
+    difficultySetting.value = savedSettings.difficultySetting
+  }
+  if (languageSetting && savedSettings.languageSetting) {
+    languageSetting.value = savedSettings.languageSetting
+  }
+  if (gamemodeSetting && savedSettings.gamemodeSetting) {
+    gamemodeSetting.value = savedSettings.gamemodeSetting
+    window.currentGamemode = savedSettings.gamemodeSetting
+  }
+}
+
+function attachOfflineSettingsSubmitHandler() {
+  if (typeof document === 'undefined') {
+    return
+  }
+  const settingsForm = document.getElementById('settingsForm') ||
+    document.querySelector('#settingsModal form') ||
+    document.querySelector('form[action="user_settings.php"], form[action="#"]')
+  if (!settingsForm) {
+    return
+  }
+
+  applyOfflineSettingsToForm(settingsForm, getOfflineSettings())
+
+  settingsForm.addEventListener('submit', function (event) {
+    event.preventDefault()
+
+    const settings = {
+      difficultySetting: settingsForm.elements.difficultySetting.value,
+      languageSetting: settingsForm.elements.languageSetting.value,
+      gamemodeSetting: settingsForm.elements.gamemodeSetting.value
+    }
+
+    saveOfflineSettings(settings)
+    window.currentGamemode = settings.gamemodeSetting
+
+    const modal = document.getElementById('settingsModal')
+    if (modal) {
+      modal.style.display = 'none'
+    }
+
+    // Rebuild mode-specific level/group bindings using the updated settings.
+    window.location.reload()
+  })
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', attachOfflineSettingsSubmitHandler)
+}

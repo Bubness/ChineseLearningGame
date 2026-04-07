@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node ./scripts/start-php-server.mjs",
     "start:php": "php -S 127.0.0.1:8000 -t .",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
+    "seed:export": "node ./scripts/export-seed-from-endpoint.mjs"
   },
   "dependencies": {
     "node-fetch": "^3.2.10",

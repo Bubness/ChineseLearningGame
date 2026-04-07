@@ -1,10 +1,18 @@
-const CACHE_NAME = 'chinese-learning-game-v3'
+const CACHE_NAME = 'chinese-learning-game-v6'
 const ASSET_CACHE = [
-  'homepage.php',
+  'app.html',
+  'scoreboard.html',
+  'statistics.html',
   'mystyle.css',
   'main.js',
   'gameNew.js',
+  'scripts/offlineDataStore.js',
+  'scripts/offlineViews.js',
+  'scripts/offlineHome.js',
+  'scripts/offlineScoreboard.js',
+  'scripts/offlineStatistics.js',
   'scripts/learningMode.js',
+  'data/gameData.seed.json',
   'hsk4sentences.csv',
   'manifest.json'
 ]

@@ -1,4 +1,5 @@
 import { runLearningMode } from './scripts/learningMode.js'
+import { getGameData, updateWordScore, updateTimePlayed as updateOfflineTimePlayed, updateLevelScore } from './scripts/offlineDataStore.js'
 
 if (typeof window !== 'undefined') {
     window.onload = function () {
@@ -40,13 +41,7 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
 
     const loadGameData = () => {
         setGameLoadingState(true, 'Loading game data...', false)
-        fetch('getgamedata.php', { cache: 'no-store' })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error('Failed to fetch game data')
-                }
-                return response.json()
-            })
+        getGameData()
             .then((parsedGameStartVariables) => {
                 difficultyLevel = parsedGameStartVariables.currentDifficulty
                 gameMode = parsedGameStartVariables.gamemode
@@ -413,12 +408,12 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
 
     function restartGame() {
         document.getElementById('pauseinterface').style.display = 'none'
-        navigateWithTransition('homepage.php', true)
+        navigateWithTransition('app.html', true)
     }
 
     function goHome() {
         document.getElementById('pauseinterface').style.display = 'none'
-        navigateWithTransition('homepage.php', false)
+        navigateWithTransition('app.html', false)
     }
 
     const contBtn = document.getElementById('continuebtn')
@@ -862,13 +857,11 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         // updating level score
         if (gameResult === 'pass' && levelStart === levelEnd) {
             alert('Congratulations you won!')
-            const hr = new XMLHttpRequest()
-            let url = 'updateLevelScore.php?level=' + levelStart + '&mode=' + gameMode
+            let perfectDifficulty = null
             if (liveslost === 0) {
-                url = 'updateLevelScore.php?diff=' + difficultyLevel + '&level=' + levelStart + '&mode=' + gameMode
+                perfectDifficulty = difficultyLevel
             }
-            hr.open('POST', url, true)
-            hr.send()
+            updateLevelScore(levelStart, gameMode, perfectDifficulty)
         }
 
         // failure array
@@ -1229,18 +1222,10 @@ function isGameOver(gameMode, currentLives, enemiesAlive, numEnemies, gameClock,
 
 
 function databaseScoreUpdate(dataName) {
-    const data = dataName
-    const hr = new XMLHttpRequest()
-    const url = 'updateScore.php?q='
-    hr.open('POST', url + data, true)
-    hr.send()
+    updateWordScore(dataName)
 }
 
 function updateTimePlayed(timeInterval) {
-    const interval = timeInterval
-    const hr = new XMLHttpRequest()
-    const url = 'updateTimePlayed.php?q='
-    hr.open('POST', url+interval, true)
-    hr.send()
+    updateOfflineTimePlayed(timeInterval)
 }
 export { Game, restartLevel, endgameDisplayLayout, spawnEnemyCheck, isGameOver, Booster, Enemy }

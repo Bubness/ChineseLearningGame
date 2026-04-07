@@ -14,7 +14,7 @@ PowerShell:
   npm start
 
 Then open:
-  http://127.0.0.1:8000/homepage.php
+  http://127.0.0.1:8000/app.html
 
 If npm start cannot find PHP, set PHP_BIN and run again:
 
@@ -28,7 +28,7 @@ PowerShell:
   php -S 127.0.0.1:8000 -t .
 
 Then open:
-  http://127.0.0.1:8000/homepage.php
+  http://127.0.0.1:8000/app.html
 
 ==================================================
 2) Mobile Testing (Phone/Tablet)
@@ -60,10 +60,10 @@ Use your IPv4 Address, for example 192.168.1.25.
 
 4. Open on your phone:
 
-  http://YOUR_PC_IP:8000/homepage.php
+  http://YOUR_PC_IP:8000/app.html
 
 Example:
-  http://192.168.1.25:8000/homepage.php
+  http://192.168.1.25:8000/app.html
 
 ==================================================
 3) What to Verify During Testing
