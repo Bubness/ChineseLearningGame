@@ -1,9 +1,13 @@
+function assetPath(relativePath) {
+  return relativePath
+}
+
 function imagechange(hoverID) {
-  document.getElementById(hoverID).src = '/thegame/buttons/' + hoverID + 'flipped.png'
+  document.getElementById(hoverID).src = assetPath('buttons/' + hoverID + 'flipped.png')
 }
 
 function imagechangeback(hoverID) {
-  document.getElementById(hoverID).src = '/thegame/buttons/' + hoverID + '.png'
+  document.getElementById(hoverID).src = assetPath('buttons/' + hoverID + '.png')
 }
 
 function showLevels() {
@@ -16,19 +20,19 @@ function showLevels() {
 }
 
 function changeDifficultyImage(clickID) {
-  if (document.getElementById(clickID).src === 'http://localhost/thegame/buttons/' + clickID + 'flipped.png') {
+  if (document.getElementById(clickID).src.endsWith('/buttons/' + clickID + 'flipped.png')) {
 
   } else {
     flipAllToBase()
-    document.getElementById(clickID).src = '/thegame/buttons/' + clickID + 'flipped.png'
+    document.getElementById(clickID).src = assetPath('buttons/' + clickID + 'flipped.png')
   }
 }
 
 function flipAllToBase() {
-  document.getElementById('easybtn').src = '/thegame/buttons/easybtn.png'
-  document.getElementById('normalbtn').src = '/thegame/buttons/normalbtn.png'
-  document.getElementById('hardbtn').src = '/thegame/buttons/hardbtn.png'
-  document.getElementById('nightmarebtn').src = '/thegame/buttons/nightmarebtn.png'
+  document.getElementById('easybtn').src = assetPath('buttons/easybtn.png')
+  document.getElementById('normalbtn').src = assetPath('buttons/normalbtn.png')
+  document.getElementById('hardbtn').src = assetPath('buttons/hardbtn.png')
+  document.getElementById('nightmarebtn').src = assetPath('buttons/nightmarebtn.png')
 }
 
 function setButtonColours() {
@@ -51,11 +55,26 @@ function setButtonColours() {
 
 function showCustom() {
   const customGame = document.getElementById('customGame')
-  if (customGame.style.display === 'none') {
-    customGame.style.display = 'block'
+  if (customGame.classList.contains('open')) {
+    customGame.classList.remove('open')
+    setTimeout(function () {
+      if (!customGame.classList.contains('open')) {
+        customGame.style.display = 'none'
+      }
+    }, 220)
   } else {
-    customGame.style.display = 'none'
+    customGame.style.display = 'block'
+    requestAnimationFrame(function () {
+      customGame.classList.add('open')
+    })
   }
+}
+
+function navigatePage(url) {
+  document.body.classList.add('page-transition-out')
+  setTimeout(function () {
+    window.location.href = url
+  }, 220)
 }
 
 function modalDisplay() {

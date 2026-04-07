@@ -3,6 +3,8 @@
 <html>
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <script type="text/javascript" src="http://code.jquery.com/jquery-latest.min.js"> </script>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
@@ -11,6 +13,10 @@
 </head>
 
 <body>
+    <main class="scoreboard-shell">
+        <h2 class="scoreboard-title">Vocabulary Scoreboard</h2>
+        <p>Hover for Pinyin, tap for detail card.</p>
+        <div class="scoreboard-grid">
     <!-- querying the database to pull data-->
     <?php
     $db = new SQLite3('enemyvalues.sq3');
@@ -34,10 +40,10 @@
         array_push($englishChars, $singlerow[3]);
         array_push($wordScore, $singlerow[4]);
 
-        echo "<button class='btn-primary scoreBtn' onclick='wordCard(this.id)' onmouseover='wordPinyin(this.id)' onmouseout='wordHanzi(this.id)' id='word_" . $singlerow[0] . "'>" . $singlerow[1] . "</button>";
+                echo "<button class='btn-primary scoreBtn' onclick='wordCard(this.id)' onmouseover='wordPinyin(this.id)' onmouseout='wordHanzi(this.id)' id='word_" . $singlerow[0] . "'>" . $singlerow[1] . "</button>";
         echo "
     <div id='wordModal_" . $singlerow[0] . "' class='modal'>
-      <div class='modal-content'>
+            <div class='modal-content statistics-card' style='max-width:420px'>
         <span id='close_" . $singlerow[0] . "' class='close' onclick='modalClose(this.id)'>&times;</span>
         <p>Hanzi: " . $singlerow[1] . "</p>
         <p>Pinyin: " . $singlerow[2] . "</p>
@@ -50,6 +56,8 @@
     }
     unset($db);
     ?>
+        </div>
+    </main>
 
 
     <!-- echoing database values into variables -->
@@ -81,7 +89,6 @@
         function wordCard(clicked_word_id) {
             var word_id = clicked_word_id.substring('word_'.length);
             var modal = document.getElementById('wordModal_' + word_id);
-            var span = document.getElementsByClassName("close")[0];
             modal.style.display = "block";
 
             // When the user clicks anywhere outside of the modal, close it

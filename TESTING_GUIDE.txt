@@ -1,0 +1,93 @@
+ChineseLearningGame Testing Guide
+
+This guide covers:
+1) Browser testing on desktop/laptop
+2) Mobile device testing on the same Wi-Fi network
+
+==================================================
+1) Browser Testing (Desktop)
+==================================================
+
+Option A: Start from npm
+
+PowerShell:
+  npm start
+
+Then open:
+  http://127.0.0.1:8000/homepage.php
+
+If npm start cannot find PHP, set PHP_BIN and run again:
+
+PowerShell:
+  $env:PHP_BIN="C:\xampp\php\php.exe"
+  npm start
+
+Option B: Start PHP server directly
+
+PowerShell:
+  php -S 127.0.0.1:8000 -t .
+
+Then open:
+  http://127.0.0.1:8000/homepage.php
+
+==================================================
+2) Mobile Testing (Phone/Tablet)
+==================================================
+
+1. Connect your PC and phone to the same Wi-Fi network.
+
+2. Start server so it listens on all interfaces:
+
+PowerShell:
+  $env:HOST="0.0.0.0"
+  $env:PORT="8000"
+  npm start
+
+If needed, also set PHP_BIN:
+
+PowerShell:
+  $env:PHP_BIN="C:\xampp\php\php.exe"
+  $env:HOST="0.0.0.0"
+  $env:PORT="8000"
+  npm start
+
+3. Find your PC IPv4 address:
+
+PowerShell:
+  ipconfig
+
+Use your IPv4 Address, for example 192.168.1.25.
+
+4. Open on your phone:
+
+  http://YOUR_PC_IP:8000/homepage.php
+
+Example:
+  http://192.168.1.25:8000/homepage.php
+
+==================================================
+3) What to Verify During Testing
+==================================================
+
+- Start game from menu and check loading overlay appears/hides correctly.
+- In-game control bar works: Pause, Resume, Restart, Home.
+- Tap canvas focuses input field and keyboard appears.
+- Booster controls enable only when earned and can be tapped.
+- Screen rotation (portrait/landscape) keeps layout usable.
+- If loading fails, Retry button works.
+
+==================================================
+4) Troubleshooting
+==================================================
+
+- If phone cannot connect:
+  - Allow server through Windows Firewall.
+  - Confirm both devices are on same non-isolated network.
+  - Confirm HOST is 0.0.0.0.
+
+- If command says php not found:
+  - Use PHP_BIN with your XAMPP php.exe path.
+
+- PWA note:
+  - Service worker behavior is easiest on localhost.
+  - For full install/offline validation on phone, test via HTTPS (for example, tunnel or hosted URL).
