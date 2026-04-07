@@ -84,7 +84,7 @@
         <button class="btn-lg" onclick="game(150,299)">HSK 2 (7-12)</button>
         <button class="btn-lg" onclick="game(300,599)">HSK 3 (13-24)</button>
         <button class="btn-lg" onclick="game(600,1199)">HSK 4 (25-48)</button>
-        <button class="btn-lg" onclick="game(1200,2500)">HSK 5 (48-100)</button>
+        <button class="btn-lg hsk-disabled-tier" disabled title="HSK 5+ coming soon">HSK 5 (48-100)</button>
       </div>
       <div class="col"></div>
     </div>
@@ -367,6 +367,7 @@
             <option value="Endurance">Endurance</option>
             <option value="Beat The Clock">Beat The Clock</option>
             <option value="Race To Finish">Race To Finish</option>
+            <option value="Learning">Sentence Mode</option>
             <option value="Practice">Practice</option>
           </select> (Current Game mode: Beat The Clock)
         </div>

@@ -8,6 +8,14 @@ if ($level <= 0 || $mode === '') {
 }
 
 $trimMode = str_replace(' ', '', $mode);
+$trimModeLower = strtolower($trimMode);
+$modeColumnMap = array(
+    'sentencemode' => 'Practice',
+    'learning' => 'Practice'
+);
+if (isset($modeColumnMap[$trimModeLower])) {
+    $trimMode = $modeColumnMap[$trimModeLower];
+}
 $allowedModes = array('Regular', 'Endurance', 'BeatTheClock', 'RaceToFinish', 'Practice', 'Freestyle');
 
 if (!in_array($trimMode, $allowedModes, true)) {

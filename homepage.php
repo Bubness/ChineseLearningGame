@@ -48,12 +48,33 @@
       $currentDifficultyValue = 1;
   }
   $currentGamemode = $result_Mode->fetchArray();
-  $currentGamemodeEmpty = str_replace(' ', '', $currentGamemode[0]);
+  if ($currentGamemode[0] === 'Sentence Mode') {
+    $currentGamemode[0] = 'Learning';
+  }
+  $currentGamemodeDisplay = $currentGamemode[0] === 'Learning' ? 'Sentence Mode' : $currentGamemode[0];
+
+  $userLevelColumns = array();
+  $tableInfoResult = $db->query("PRAGMA table_info(UserChineseLevels)");
+  while ($tableInfoRow = $tableInfoResult->fetchArray(SQLITE3_ASSOC)) {
+    $userLevelColumns[$tableInfoRow['name']] = true;
+  }
+
+  $modeToColumnPrefix = str_replace(' ', '', $currentGamemode[0]);
+  if ($modeToColumnPrefix === 'Learning' || $modeToColumnPrefix === 'SentenceMode') {
+    $modeToColumnPrefix = 'Practice';
+  }
+
+  $resolvedScoreColumn = $modeToColumnPrefix . 'Score';
+  $resolvedPerfectColumn = $modeToColumnPrefix . 'Perfect';
+  if (!isset($userLevelColumns[$resolvedScoreColumn]) || !isset($userLevelColumns[$resolvedPerfectColumn])) {
+    $resolvedScoreColumn = 'RegularScore';
+    $resolvedPerfectColumn = 'RegularPerfect';
+  }
 
   // words, levels, group queries
   $sql = "SELECT * FROM ChineseWords";
-  $sqlLevels = "SELECT " . $currentGamemodeEmpty . "Score FROM UserChineseLevels WHERE UserID = 'bubness'";
-  $sqlPerfect = "SELECT " . $currentGamemodeEmpty . "Perfect FROM UserChineseLevels WHERE UserID = 'bubness'";
+  $sqlLevels = "SELECT " . $resolvedScoreColumn . " FROM UserChineseLevels WHERE UserID = 'bubness'";
+  $sqlPerfect = "SELECT " . $resolvedPerfectColumn . " FROM UserChineseLevels WHERE UserID = 'bubness'";
   $sqlTotalLevels = "SELECT COUNT(DISTINCT ChineseWords.Level) FROM ChineseWords";
   $sqlGroupSeperatorCount = "SELECT count(DISTINCT ChineseWords.'level') FROM ChineseWords GROUP BY ChineseWords.'Group'";
 
@@ -154,17 +175,33 @@
       Booster,
       Enemy
     } from "./gameNew.js"
+    const isLearningMode = window.currentGamemode === 'Learning' || window.currentGamemode === 'Sentence Mode'
+
     const allLevels = document.getElementsByClassName("regular-levels")
     for (let i = 1; i <= allLevels.length; i++) {
       let mini = i
       let maxi = i
+      if (isLearningMode && (i < 25 || i > 48)) {
+        allLevels[i - 1].disabled = true
+        allLevels[i - 1].classList.add('hsk-disabled-tier')
+      }
       allLevels[i - 1].addEventListener('click', function() {
+        if (isLearningMode && (mini < 25 || maxi > 48)) {
+          return
+        }
         new Game(mini, maxi)
       })
     }
     const allGroups = document.getElementsByClassName("group-levels")
     for (let k = 0; k < allGroups.length; k++) {
+      if (isLearningMode && k !== 3) {
+        allGroups[k].disabled = true
+        allGroups[k].classList.add('hsk-disabled-tier')
+      }
       allGroups[k].addEventListener('click', function() {
+        if (isLearningMode && k !== 3) {
+          return
+        }
         new Game(groupSeperatorPoints[k] + 1, groupSeperatorPoints[k + 1])
       })
     }
@@ -199,6 +236,30 @@
       })
       if (reviewAmnt[r] === 0) {
         reviewBtns[r].disabled = true
+      }
+    }
+
+    if (isLearningMode) {
+      const minimumLevelSelect = document.querySelector('select[name="minimumLevel"]')
+      const maximumLevelSelect = document.querySelector('select[name="maximumLevel"]')
+      const lockLearningRange = function(selectElement) {
+        if (!selectElement) {
+          return
+        }
+        for (let i = 0; i < selectElement.options.length; i++) {
+          const level = Number(selectElement.options[i].value)
+          if (level < 25 || level > 48) {
+            selectElement.options[i].disabled = true
+          }
+        }
+      }
+      lockLearningRange(minimumLevelSelect)
+      lockLearningRange(maximumLevelSelect)
+      if (minimumLevelSelect) {
+        minimumLevelSelect.value = '25'
+      }
+      if (maximumLevelSelect) {
+        maximumLevelSelect.value = '48'
       }
     }
   </script>
@@ -359,29 +420,30 @@
         <div class="form-group">
           <label for="difficultySet"><b>Difficulty</b></label>
           <select id="difficultySetting" class="form-select" name="difficultySetting">
-            <option value="Easy">Easy</option>
-            <option value="Normal">Normal</option>
-            <option value="Hard">Hard</option>
-            <option value="Nightmare">Nightmare</option>
+            <option value="Easy" <?php echo $currentDifficulty[0] === 'Easy' ? 'selected' : ''; ?>>Easy</option>
+            <option value="Normal" <?php echo $currentDifficulty[0] === 'Normal' ? 'selected' : ''; ?>>Normal</option>
+            <option value="Hard" <?php echo $currentDifficulty[0] === 'Hard' ? 'selected' : ''; ?>>Hard</option>
+            <option value="Nightmare" <?php echo $currentDifficulty[0] === 'Nightmare' ? 'selected' : ''; ?>>Nightmare</option>
           </select> (Current difficulty: <?php echo $currentDifficulty[0]; ?>)
         </div>
         <div class="form-group">
           <label for="languageSet"><b>Language</b></label>
           <select id="languageSetting" class="form-select" name="languageSetting">
-            <option value="Chinese">Chinese</option>
-            <option value="Arabic">Arabic</option>
-            <option value="Japanese">Japanese</option>
+            <option value="Chinese" <?php echo $currentLanguage[0] === 'Chinese' ? 'selected' : ''; ?>>Chinese</option>
+            <option value="Arabic" <?php echo $currentLanguage[0] === 'Arabic' ? 'selected' : ''; ?>>Arabic</option>
+            <option value="Japanese" <?php echo $currentLanguage[0] === 'Japanese' ? 'selected' : ''; ?>>Japanese</option>
           </select> (Current Language: <?php echo $currentLanguage[0]; ?>)
         </div>
         <div class="form-group">
           <label for="gamemodeSet"><b>Game mode</b></label>
           <select id="gamemodeSetting" class="form-select" name="gamemodeSetting">
-            <option value="Regular">Regular</option>
-            <option value="Endurance">Endurance</option>
-            <option value="Beat The Clock">Beat The Clock</option>
-            <option value="Race To Finish">Race To Finish</option>
-            <option value="Practice">Practice</option>
-          </select> (Current Game mode: <?php echo $currentGamemode[0]; ?>)
+            <option value="Regular" <?php echo $currentGamemode[0] === 'Regular' ? 'selected' : ''; ?>>Regular</option>
+            <option value="Endurance" <?php echo $currentGamemode[0] === 'Endurance' ? 'selected' : ''; ?>>Endurance</option>
+            <option value="Beat The Clock" <?php echo $currentGamemode[0] === 'Beat The Clock' ? 'selected' : ''; ?>>Beat The Clock</option>
+            <option value="Race To Finish" <?php echo $currentGamemode[0] === 'Race To Finish' ? 'selected' : ''; ?>>Race To Finish</option>
+            <option value="Learning" <?php echo $currentGamemode[0] === 'Learning' ? 'selected' : ''; ?>>Sentence Mode</option>
+            <option value="Practice" <?php echo $currentGamemode[0] === 'Practice' ? 'selected' : ''; ?>>Practice</option>
+          </select> (Current Game mode: <?php echo $currentGamemodeDisplay; ?>)
         </div>
         <div class="form-group">
           <label for="practiceModal"><b>Difficulty: </b></label>
@@ -404,14 +466,31 @@
     let totalLevelsForGame = <?php echo json_encode($totalLevelsForGame[0]); ?>;
     let levelScores = <?php echo json_encode($levelScores); ?>;
     let groupSeperatorPoints = <?php echo json_encode($groupSeperatorPoints); ?>;
+    window.currentGamemode = <?php echo json_encode($currentGamemode[0]); ?>;
   </script>
 
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('sw.js').catch(function(err) {
-          console.error('Service worker registration failed:', err)
-        })
+        const isLocalDev = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+        if (isLocalDev) {
+          navigator.serviceWorker.getRegistrations().then(function(registrations) {
+            registrations.forEach(function(reg) {
+              reg.unregister()
+            })
+          })
+          if ('caches' in window) {
+            caches.keys().then(function(keys) {
+              keys.forEach(function(key) {
+                caches.delete(key)
+              })
+            })
+          }
+        } else {
+          navigator.serviceWorker.register('sw.js').catch(function(err) {
+            console.error('Service worker registration failed:', err)
+          })
+        }
       })
     }
 

@@ -119,6 +119,12 @@ table td:nth-child(3) {
     margin-right: 5px;
 }
 
+.hsk-disabled-tier {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: grayscale(0.25);
+}
+
 .easy-shadow {
     animation: easy 1s ease-in-out infinite alternate;
     border-width: 3px;
@@ -413,6 +419,18 @@ body.keyboard-open #boosterImages {
     font-weight: 600;
 }
 
+@keyframes controlLabelMarquee {
+    0% {
+        transform: translateX(0);
+    }
+    50% {
+        transform: translateX(-22%);
+    }
+    100% {
+        transform: translateX(0);
+    }
+}
+
 #inGameControlBar .btn:disabled {
     opacity: 0.5;
 }
@@ -453,6 +471,145 @@ body.keyboard-open #boosterImages {
     min-width: 120px;
     min-height: 40px;
     font-weight: 600;
+}
+
+.learning-mode-root {
+    position: fixed;
+    inset: 0;
+    z-index: 115;
+    display: none;
+    padding: 16px;
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.learning-mode-shell {
+    width: min(960px, 96vw);
+    margin: 0 auto;
+    background: rgba(8, 17, 31, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 16px;
+    padding: 16px;
+    color: #f4f8ff;
+    position: relative;
+    pointer-events: auto;
+}
+
+.learning-mode-status {
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.learning-mode-title {
+    margin: 0 0 10px;
+}
+
+.learning-mode-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.learning-mode-prompt {
+    font-size: 1.25rem;
+    line-height: 1.4;
+    font-weight: 700;
+}
+
+.learning-mode-translation {
+    opacity: 0.9;
+    font-size: 1rem;
+}
+
+.learning-mode-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+}
+
+.btn.learning-mode-option {
+    background: rgba(255, 255, 255, 0.12) !important;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    white-space: normal;
+    word-break: break-word;
+    height: auto;
+    min-height: 44px;
+    line-height: 1.3;
+}
+
+.btn.learning-mode-option:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: inherit !important;
+    transform: scale(1.06);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.learning-mode-option.selected {
+    outline: 3px solid #ffd36d;
+    background: rgba(255, 211, 109, 0.22) !important;
+}
+
+.btn.learning-mode-option:disabled {
+    background: rgba(90, 90, 110, 0.25) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    opacity: 0.38 !important;
+    color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.learning-mode-option.matched {
+    opacity: 0.55;
+    background: rgba(185, 185, 185, 0.25);
+}
+
+.learning-mode-option.error-flash {
+    background: rgba(220, 55, 55, 0.6) !important;
+    border-color: #ff6060 !important;
+    color: #fff !important;
+    outline: none !important;
+}
+
+.learning-mode-submit {
+    align-self: flex-start;
+    min-width: 150px;
+}
+
+.learning-mode-slots {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.learning-mode-slot {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.07);
+    color: #ffffff;
+    border-radius: 8px;
+    min-width: 56px;
+    min-height: 44px;
+    padding: 6px 10px;
+}
+
+.learning-mode-match-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.learning-mode-match-column {
+    display: grid;
+    gap: 8px;
+}
+
+.learning-mode-pause-layer {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    font-weight: 700;
 }
 
 @media (max-width: 992px) {
@@ -504,6 +661,8 @@ body.keyboard-open #boosterImages {
         padding-right: 10px;
     }
 
+    /* mobile marquee removed – control bar labels are short */
+
     .modal {
         padding-top: 30px;
     }
@@ -526,6 +685,22 @@ body.keyboard-open #boosterImages {
 
     #boosterImages img {
         width: 12% !important;
+    }
+
+    .learning-mode-root {
+        padding: 10px;
+    }
+
+    .learning-mode-shell {
+        padding: 12px;
+    }
+
+    .learning-mode-prompt {
+        font-size: 1.1rem;
+    }
+
+    .learning-mode-match-grid {
+        grid-template-columns: 1fr;
     }
 
     .results-actions {
