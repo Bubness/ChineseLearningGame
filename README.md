@@ -12,7 +12,7 @@ npm start
 
 Open:
 
-http://127.0.0.1:8000/homepage.php
+http://127.0.0.1:8000/app.html
 
 If PHP is not found:
 
@@ -26,6 +26,7 @@ npm start
 Detailed browser and mobile testing instructions are documented in:
 
 - TESTING_GUIDE.txt
+- MOBILE_APP_SYNC_GUIDE.md
 
 That guide includes:
 

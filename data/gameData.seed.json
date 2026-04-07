@@ -1,0 +1,26 @@
+{
+  "currentDifficulty": 1,
+  "gamemode": "Regular",
+  "wordID": [1],
+  "hanziChars": ["你好"],
+  "pinyinChars": ["ni hao"],
+  "englishChars": ["hello"],
+  "levelCaps": [0, 1],
+  "groupSeperatorPoints": [1],
+  "descWordByDate": {
+    "WordID": [],
+    "Hanzi": [],
+    "Pinyin": [],
+    "English": [],
+    "WordScore": [],
+    "FirstLearnt": [],
+    "LastEntered": []
+  },
+  "wordsForReview": {
+    "oneDay": { "WordID": [], "Hanzi": [], "Pinyin": [], "English": [] },
+    "oneWeek": { "WordID": [], "Hanzi": [], "Pinyin": [], "English": [] },
+    "twoWeeks": { "WordID": [], "Hanzi": [], "Pinyin": [], "English": [] },
+    "oneMonth": { "WordID": [], "Hanzi": [], "Pinyin": [], "English": [] },
+    "threeMonths": { "WordID": [], "Hanzi": [], "Pinyin": [], "English": [] }
+  }
+}

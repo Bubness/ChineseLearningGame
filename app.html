@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
+  <script type="text/javascript" src="main.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
+  <link rel="stylesheet" type="text/css" href="mystyle.css">
+  <title>Chinese Learning Game</title>
+</head>
+<body>
+  <canvas id="pane" style="display:none"></canvas>
+  <div id="gameLoadingOverlay" style="display:none;" aria-live="polite">
+    <div class="game-loading-content">
+      <div id="gameLoadingMessage">Loading game data...</div>
+      <button id="gameLoadingRetry" type="button" class="btn btn-light btn-sm">Retry</button>
+    </div>
+  </div>
+  <input id="inputtext" type="text" style="display:none;" class="form-control game-input" />
+
+  <div class="container-fluid" id="gameMenu" style="display:block; position:absolute; top:20%; left:0px;">
+    <div class="row">
+      <div class="col"></div>
+      <div class="col-lg-8 col-centered"><img width="340" height="85" id="levelselectbtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" onclick="showLevels(); setButtonColours()" src="buttons/levelselectbtn.png"></div>
+      <div class="col"></div>
+    </div>
+    <div id="offlineHomeStatus" class="row" style="display:none; margin-top:8px;">
+      <div class="col"></div>
+      <div class="col-lg-8 alert alert-warning text-center"></div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div id="groupButtonsContainer" class="col-lg-8 center levels"></div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div id="levelButtonsContainer" class="col-lg-8 levels button-wrapper"></div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div class="col-lg-8 col-centered"><img width="340" height="85" id="customgamebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" onclick="showCustom()" src="buttons/customgamebtn.png"></div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div id="customGame" class="col-lg-8 col-centered custom-game-panel" style="display:none;">
+        <form method="POST" id="customGameForm">
+          <label for="startLevel">Start level: </label>
+          <select name="minimumLevel"></select>
+          <label for="startLevel">End level: </label>
+          <select name="maximumLevel"></select>
+          <button class="btn btn-info" id="makeGameStart" type="submit">Start game</button>
+        </form>
+        <button class="btn btn-outline-dark btn-sm" id="playLastTwentyFive" type="button">Oldest 25</button>
+        <button class="btn btn-outline-dark btn-sm" id="playLastFifty" type="button">Oldest 50</button>
+        <button class="btn btn-outline-dark btn-sm" id="playLastHundred" type="button">Oldest 100</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="dailyReviewBtn" type="button">Daily Reviews (0)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="weeklyReviewBtn" type="button">Weekly Reviews (0)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="biweeklyReviewBtn" type="button">Fortnightly Reviews (0)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="monthlyReviewBtn" type="button">Monthly Reviews (0)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="quarterlyReviewBtn" type="button" style="display:none;">Quarterly Reviews (0)</button>
+      </div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div><img width="340" height="85" id="scoreboardbtn" onclick="navigatePage('scoreboard.html')" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/scoreboardbtn.png"></div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div><img width="340" height="85" id="statisticsbtn" onclick="modalDisplay()" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/statisticsbtn.png"></div>
+      <div class="col"></div>
+    </div>
+    <div class="row">
+      <div class="col"></div>
+      <div><img width="340" height="85" id="settingsbtn" onclick="settingsDisplay()" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/settingsbtn.png"></div>
+      <div class="col"></div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="text-center-class modal">
+    <div class="modal-content" style="width:450px">
+      <h1>Game Settings</h1>
+      <form id="settingsForm" action="#" method="POST">
+        <div style="height:10px"></div>
+        <div class="form-group">
+          <label for="difficultySet"><b>Difficulty</b></label>
+          <select id="difficultySetting" class="form-select" name="difficultySetting">
+            <option value="Easy">Easy</option>
+            <option value="Normal">Normal</option>
+            <option value="Hard">Hard</option>
+            <option value="Nightmare">Nightmare</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="languageSet"><b>Language</b></label>
+          <select id="languageSetting" class="form-select" name="languageSetting">
+            <option value="Chinese">Chinese</option>
+            <option value="Arabic">Arabic</option>
+            <option value="Japanese">Japanese</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="gamemodeSet"><b>Game mode</b></label>
+          <select id="gamemodeSetting" class="form-select" name="gamemodeSetting">
+            <option value="Regular">Regular</option>
+            <option value="Endurance">Endurance</option>
+            <option value="Beat The Clock">Beat The Clock</option>
+            <option value="Race To Finish">Race To Finish</option>
+            <option value="Learning">Sentence Mode</option>
+            <option value="Practice">Practice</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <button class="btn btn-outline-success btn-sm" id="importSeedBtn" type="button">Import Seed JSON</button>
+          <button class="btn btn-outline-primary btn-sm" id="exportSeedBtn" type="button">Export Seed JSON</button>
+          <input id="importSeedFile" type="file" accept="application/json,.json" style="display:none;" />
+        </div>
+        <div id="seedImportSummaryPanel" class="statistics-card" style="display:none; text-align:left; margin-bottom:10px;">
+          <div><b>Seed import preview</b></div>
+          <div id="seedImportSummaryText" style="font-size:0.95rem; margin:8px 0;"></div>
+          <div class="d-flex" style="gap:8px;">
+            <button class="btn btn-success btn-sm" id="confirmSeedImportBtn" type="button">Confirm Import</button>
+            <button class="btn btn-secondary btn-sm" id="cancelSeedImportBtn" type="button">Cancel</button>
+          </div>
+        </div>
+        <button class="btn btn-info" type="submit" id="userSettingBtn">Submit changes</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="statisticsModal" class="modal">
+    <div class="modal-content" style="height:100%; width:85%; top:-10%; border:solid">
+      <span id="statisticsClose" onclick="">&times;</span>
+      <iframe src="statistics.html" style="height:90%; width:100%"></iframe>
+    </div>
+  </div>
+
+  <div id="inGameControlBar" style="display:none;" aria-label="In-game controls">
+    <button id="controlPauseBtn" type="button" class="btn btn-dark btn-sm">Pause</button>
+    <button id="controlRestartBtn" type="button" class="btn btn-dark btn-sm">Restart</button>
+    <button id="controlHomeBtn" type="button" class="btn btn-dark btn-sm">Home</button>
+    <button id="controlSlowBtn" type="button" class="btn btn-info btn-sm" disabled>Slow</button>
+    <button id="controlFreezeBtn" type="button" class="btn btn-primary btn-sm" disabled>Freeze</button>
+    <button id="controlFrenzyBtn" type="button" class="btn btn-danger btn-sm" disabled>Frenzy</button>
+  </div>
+  <div id="boosterImages" style="display:none">
+    <img id="slowMoImage" src="booster/slowmo.png" style="z-index:101; position:absolute; top:30%; left:1%; display:block; width:6%;height:width; opacity:0.3">
+    <img id="freezeImage" src="booster/freeze.png" style="z-index:101; position:absolute; top:45%; left:1%; display:block; width:6%;height:width; opacity: 0.3">
+    <img id="frenzyImage" src="booster/frenzy.png" style="z-index:101; position:absolute; top:60%; left:1%; display:block; width:6%;height:width; opacity: 0.3">
+  </div>
+
+  <img id="introductionImage" src="buttons/levelselector.png" style="display:none; position:absolute; top:250px; left:600px;">
+
+  <div class="container-fluid results" style="display:none; color:white">
+    <div class="row">
+      <div class="col-lg-10 col-centered"><button id="resultsbtn" onclick="showhideresults()">Toggle</button></div>
+    </div>
+    <div class="row">
+      <div class="col-lg-10 col-centered results-actions">
+        <button id="resultRestartBtn" class="btn btn-light" type="button">Play Again</button>
+        <button id="resultHomeBtn" class="btn btn-outline-light" type="button">Back to Home</button>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid results" style="display:none; color:white;margin-left:auto;margin-right:auto">
+    <div id="failureTableDiv" style="display:block">
+      <table id="failureTable" class="col-centered table-bordered table-striped" style="background-color:rgba(28,78,128,0.8);display:table; color:white; font-size:20pt;text-align:center;"></table>
+    </div>
+    <div id="successTableDiv" style="display:none">
+      <table id="successTable" class="col-centered table-bordered table-striped" style="background-color:rgba(28,78,128,0.8); display:table; color:white; font-size:20pt; text-align:center;"></table>
+    </div>
+  </div>
+
+  <div id="pauseinterface" class="centerpause" style="display:none; position:absolute; top:100px; left:250px;">
+    <div><img id="continuebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/continuebtn.png"></div>
+    <div><img id="restartbtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/restartbtn.png"></div>
+    <div><img id="homebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/homebtn.png"></div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (err) {
+          console.error('Service worker registration failed:', err)
+        })
+      })
+    }
+  </script>
+  <script type="module" src="scripts/offlineHome.js"></script>
+</body>
+</html>
