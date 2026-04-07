@@ -1,12 +1,22 @@
+:root {
+    --keyboard-offset: 0px;
+}
+
 body {
     /*background-color: rgb(130, 225, 238);*/
     /* height: 100%; */
-    background-image: url("/thegame/backgrounds/homepage5.jpg");
+    background-image: url("backgrounds/homepage5.jpg");
     /* opacity: 1;*/
     background-position: top;
     background-repeat: no-repeat;
     background-size: cover;
     background-attachment: fixed;
+}
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
 }
 
 /* .bg{
@@ -249,4 +259,285 @@ table td:nth-child(3) {
     border-radius: 5px;
     height: 60px;
     vertical-align: middle;
+}
+
+body {
+    transition: opacity 180ms ease;
+}
+
+body.page-transition-out {
+    opacity: 0;
+}
+
+.custom-game-panel {
+    background: rgba(255, 255, 255, 0.93);
+    border-radius: 14px;
+    border: 1px solid rgba(10, 30, 55, 0.18);
+    box-shadow: 0 10px 30px rgba(9, 22, 37, 0.18);
+    padding: 14px;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.custom-game-panel.open {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.custom-game-panel form,
+.custom-game-panel button {
+    margin: 4px;
+}
+
+.results {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.results.results-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.results-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+}
+
+.scoreboard-shell,
+.statistics-shell {
+    width: min(1100px, 96vw);
+    margin: 16px auto;
+    background: rgba(10, 22, 35, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    padding: 14px;
+    backdrop-filter: blur(3px);
+    color: #f8fbff;
+}
+
+.scoreboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    gap: 8px;
+}
+
+.scoreboard-grid .scoreBtn {
+    width: 100%;
+    height: 54px;
+    margin-top: 0;
+}
+
+.scoreboard-title,
+.statistics-title {
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    margin-bottom: 12px;
+}
+
+.stat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.stat-tab-btn {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f1f7ff;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.stat-tab-btn.active {
+    background: rgba(76, 156, 255, 0.28);
+    border-color: rgba(76, 156, 255, 0.75);
+}
+
+.statistics-card {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    padding: 12px;
+}
+
+.statistics-card p {
+    margin-bottom: 8px;
+}
+
+.game-input {
+    z-index: 101;
+    position: fixed;
+    bottom: calc(var(--keyboard-offset) + 2vh);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(720px, 90vw);
+}
+
+body.keyboard-open .game-input {
+    bottom: calc(var(--keyboard-offset) + 10px);
+    width: min(96vw, 720px);
+}
+
+body.keyboard-open #boosterImages {
+    display: none !important;
+}
+
+#inGameControlBar {
+    position: fixed;
+    top: auto;
+    bottom: calc(var(--keyboard-offset) + 70px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 110;
+    width: min(95vw, 980px);
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(10, 18, 30, 0.7);
+    backdrop-filter: blur(2px);
+}
+
+#inGameControlBar .btn {
+    min-height: 40px;
+    min-width: 72px;
+    font-weight: 600;
+}
+
+#inGameControlBar .btn:disabled {
+    opacity: 0.5;
+}
+
+#gameLoadingOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 13, 20, 0.7);
+    backdrop-filter: blur(2px);
+}
+
+.game-loading-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+    background: rgba(17, 24, 39, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    padding: 14px 18px;
+    text-align: center;
+    width: min(92vw, 420px);
+}
+
+#gameLoadingMessage {
+    line-height: 1.35;
+}
+
+#gameLoadingRetry {
+    display: none;
+    min-width: 120px;
+    min-height: 40px;
+    font-weight: 600;
+}
+
+@media (max-width: 992px) {
+    body {
+        background-attachment: scroll;
+    }
+
+    #gameMenu {
+        top: 8% !important;
+        width: 100%;
+    }
+
+    #gameMenu img {
+        width: 88vw;
+        max-width: 340px;
+        height: auto;
+    }
+
+    .button-wrapper .btn,
+    .group-levels,
+    .reviewBtn {
+        width: auto !important;
+        min-width: 96px;
+        margin-bottom: 6px;
+    }
+
+    #pauseinterface {
+        left: 0 !important;
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .game-input {
+        bottom: calc(var(--keyboard-offset) + 10px);
+        width: 94vw;
+    }
+
+    #inGameControlBar {
+        width: 96vw;
+        gap: 6px;
+        bottom: calc(var(--keyboard-offset) + 62px);
+    }
+
+    #inGameControlBar .btn {
+        min-height: 44px;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .modal {
+        padding-top: 30px;
+    }
+
+    .modal-content {
+        width: min(95vw, 450px) !important;
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+
+    table td:nth-child(1),
+    table td:nth-child(2),
+    table td:nth-child(3) {
+        width: auto;
+    }
+
+    #customGame {
+        width: 94vw !important;
+    }
+
+    #boosterImages img {
+        width: 12% !important;
+    }
+
+    .results-actions {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .results-actions .btn {
+        width: min(90vw, 280px);
+    }
+
+    .results table {
+        font-size: 12pt !important;
+    }
 }

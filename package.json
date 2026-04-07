@@ -6,7 +6,9 @@
     "jest-environment-jsdom": "^28.1.3"
   },
   "scripts": {
-    "test": "node --experimental-vm-modules C:/Users/saghir.ayub/node_modules/jest/bin/jest.js"
+    "start": "node ./scripts/start-php-server.mjs",
+    "start:php": "php -S 127.0.0.1:8000 -t .",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js"
   },
   "dependencies": {
     "node-fetch": "^3.2.10",

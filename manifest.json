@@ -1,0 +1,22 @@
+{
+  "name": "Chinese Learning Game",
+  "short_name": "ChineseGame",
+  "start_url": "homepage.php",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "Practice Chinese vocabulary and sentence structure with interactive game modes.",
+  "icons": [
+    {
+      "src": "buttons/levelselector.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "buttons/levelselector.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

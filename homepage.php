@@ -3,9 +3,12 @@
 <html>
 
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <script type="text/javascript" src="http://code.jquery.com/jquery-latest.min.js"> </script>
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
   <script type="text/javascript" src="main.js"> </script>
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
   <link rel="stylesheet" type="text/css" href="mystyle.css">
   <title>Home</title>
@@ -14,6 +17,10 @@
 <body>
   <!-- querying the database to pull data-->
   <?php
+  $appPath = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+  if ($appPath === '.') {
+    $appPath = '';
+  }
   $db = new SQLite3('enemyvalues.sq3');
   // user setting queries
   $sql_Lang = "SELECT Language FROM UserSettings WHERE UserID = 'bubness'";
@@ -130,7 +137,13 @@
   ?>
   <!-- game canvas -->
   <canvas id=pane style="display:none"></canvas>
-  <input id="inputtext" type="text" style="z-index:101; position:absolute; top:90%; left:30%;width:40%;display:none;" class="form-control" />
+  <div id="gameLoadingOverlay" style="display:none;" aria-live="polite">
+    <div class="game-loading-content">
+      <div id="gameLoadingMessage">Loading game data...</div>
+      <button id="gameLoadingRetry" type="button" class="btn btn-light btn-sm">Retry</button>
+    </div>
+  </div>
+  <input id="inputtext" type="text" style="display:none;" class="form-control game-input" />
 
   <!-- module version new -->
   <script type="module">
@@ -260,7 +273,7 @@
   <div class="container-fluid" id="gameMenu" style="display:block; position:absolute; top:20%; left:0px;">
     <div class="row">
       <div class="col"></div>
-      <div class="col-lg-8 col-centered"><img width=340px height=85px id='levelselectbtn' onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" onclick="showLevels(); setButtonColours()" src="/thegame/buttons/levelselectbtn.png"></div>
+      <div class="col-lg-8 col-centered"><img width=340px height=85px id='levelselectbtn' onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" onclick="showLevels(); setButtonColours()" src="buttons/levelselectbtn.png"></div>
       <div class="col"></div>
     </div>
     <div class="row">
@@ -289,12 +302,12 @@
     </div>
     <div class="row">
       <div class="col"></div>
-      <div class="col-lg-8 col-centered"><img width=340px height=85px id='customgamebtn' onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" onclick="showCustom()" src="/thegame/buttons/customgamebtn.png"></div>
+      <div class="col-lg-8 col-centered"><img width=340px height=85px id='customgamebtn' onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" onclick="showCustom()" src="buttons/customgamebtn.png"></div>
       <div class="col"></div>
     </div>
     <div class="row">
       <div class="col"></div>
-      <div id="customGame" class="col-lg-8 col-centered" style="display:none; background-Color:white;width:100px">
+      <div id="customGame" class="col-lg-8 col-centered custom-game-panel" style="display:none;">
         <form method="POST" id="customGameForm">
           <label for="startLevel">Start level: </label>
           <select name="minimumLevel">
@@ -310,29 +323,29 @@
           </select>
           <button class="btn btn-info" id="makeGameStart" type="submit">Start game</button>
         </form>
-        <button id="playLastTwentyFive">Oldest 25</button>
-        <button id="playLastFifty">Oldest 50</button>
-        <button id="playLastHundred">Oldest 100</button>
-        <button class="reviewBtn" id="dailyReviewBtn">Daily Reviews (<?php echo $totalOneDayReviews[0]; ?>)</button>
-        <button class="reviewBtn" id="weeklyReviewBtn">Weekly Reviews (<?php echo $totalOneWeekReviews[0]; ?>)</button>
-        <button class="reviewBtn" id="biweeklyReviewBtn">Fortnightly Reviews (<?php echo $totalTwoWeeksReviews[0]; ?>)</button>
-        <button class="reviewBtn" id="monthlyReviewBtn">Monthly Reviews (<?php echo $totalOneMonthReviews[0]; ?>)</button>
+        <button class="btn btn-outline-dark btn-sm" id="playLastTwentyFive" type="button">Oldest 25</button>
+        <button class="btn btn-outline-dark btn-sm" id="playLastFifty" type="button">Oldest 50</button>
+        <button class="btn btn-outline-dark btn-sm" id="playLastHundred" type="button">Oldest 100</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="dailyReviewBtn" type="button">Daily Reviews (<?php echo $totalOneDayReviews[0]; ?>)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="weeklyReviewBtn" type="button">Weekly Reviews (<?php echo $totalOneWeekReviews[0]; ?>)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="biweeklyReviewBtn" type="button">Fortnightly Reviews (<?php echo $totalTwoWeeksReviews[0]; ?>)</button>
+        <button class="reviewBtn btn btn-outline-primary btn-sm" id="monthlyReviewBtn" type="button">Monthly Reviews (<?php echo $totalOneMonthReviews[0]; ?>)</button>
       </div>
       <div class="col"></div>
     </div>
     <div class="row">
       <div class="col"></div>
-      <div><img width=340px height=85px id='scoreboardbtn' onclick="location.href = '//localhost/thegame/scoreboard.php';" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="/thegame/buttons/scoreboardbtn.png"></div>
+      <div><img width=340px height=85px id='scoreboardbtn' onclick="navigatePage('scoreboard.php')" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/scoreboardbtn.png"></div>
       <div class="col"></div>
     </div>
     <div class="row">
       <div class="col"></div>
-      <div><img width=340px height=85px id='statisticsbtn' onclick="modalDisplay()" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="/thegame/buttons/statisticsbtn.png"></div>
+      <div><img width=340px height=85px id='statisticsbtn' onclick="modalDisplay()" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/statisticsbtn.png"></div>
       <div class="col"></div>
     </div>
     <div class="row">
       <div class="col"></div>
-      <div><img width=340px height=85px id='settingsbtn' onclick="settingsDisplay()" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="/thegame/buttons/settingsbtn.png"></div>
+      <div><img width=340px height=85px id='settingsbtn' onclick="settingsDisplay()" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/settingsbtn.png"></div>
       <div class="col"></div>
     </div>
   </div>
@@ -341,7 +354,7 @@
   <div id="settingsModal" class="text-center-class modal">
     <div class='modal-content' style="width:450px">
       <h1>Game Settings</h1>
-      <form action="/thegame/user_settings.php" method="POST">
+      <form action="user_settings.php" method="POST">
         <div style="height:10px"></div>
         <div class="form-group">
           <label for="difficultySet"><b>Difficulty</b></label>
@@ -372,7 +385,7 @@
         </div>
         <div class="form-group">
           <label for="practiceModal"><b>Difficulty: </b></label>
-          <img src="/thegame/buttons/leftarrow.png" style="width:5%; height:width">Easy<img src="/thegame/buttons/rightarrow.png" style="width:5%; height:width">
+          <img src="buttons/leftarrow.png" style="width:5%; height:width">Easy<img src="buttons/rightarrow.png" style="width:5%; height:width">
         </div>
         <button class="btn btn-info" type="submit" id="userSettingBtn">Submit changes</button>
       </form>
@@ -382,7 +395,7 @@
   <div id='statisticsModal' class='modal'>
     <div class='modal-content' style="height:100%; width:85%; top:-10%; border:solid">
       <span id='statisticsClose' onclick=''>&times;</span>
-      <iframe src=http://localhost/thegame/statistics.php style="height:90%; width:100%"></iframe>
+      <iframe src="statistics.php" style="height:90%; width:100%"></iframe>
     </div>
   </div>
   <!-- variables used by homepage.php and main.js -->
@@ -394,6 +407,14 @@
   </script>
 
   <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('sw.js').catch(function(err) {
+          console.error('Service worker registration failed:', err)
+        })
+      })
+    }
+
     // colouring buttons
     for (let i = 0; i < totalLevelsForGame; i++)
       if (perfectStates[i] === 1) {
@@ -432,20 +453,34 @@
     })
   </script>
   <!-- canvas/game and input boxes -->
+  <div id="inGameControlBar" style="display:none;" aria-label="In-game controls">
+    <button id="controlPauseBtn" type="button" class="btn btn-dark btn-sm">Pause</button>
+    <button id="controlRestartBtn" type="button" class="btn btn-dark btn-sm">Restart</button>
+    <button id="controlHomeBtn" type="button" class="btn btn-dark btn-sm">Home</button>
+    <button id="controlSlowBtn" type="button" class="btn btn-info btn-sm" disabled>Slow</button>
+    <button id="controlFreezeBtn" type="button" class="btn btn-primary btn-sm" disabled>Freeze</button>
+    <button id="controlFrenzyBtn" type="button" class="btn btn-danger btn-sm" disabled>Frenzy</button>
+  </div>
   <div id="boosterImages" style="display:none">
-    <img id="slowMoImage" src="/thegame/booster/slowmo.png" style="z-index:101; position:absolute; top:30%; left:1%; display:block; width:6%;height:width; opacity:0.3">
-    <img id="freezeImage" src="/thegame/booster/freeze.png" style="z-index:101; position:absolute; top:45%; left:1%; display:block; width:6%;height:width; opacity: 0.3">
-    <img id="frenzyImage" src="/thegame/booster/frenzy.png" style="z-index:101; position:absolute; top:60%; left:1%; display:block; width:6%;height:width; opacity: 0.3">
+    <img id="slowMoImage" src="booster/slowmo.png" style="z-index:101; position:absolute; top:30%; left:1%; display:block; width:6%;height:width; opacity:0.3">
+    <img id="freezeImage" src="booster/freeze.png" style="z-index:101; position:absolute; top:45%; left:1%; display:block; width:6%;height:width; opacity: 0.3">
+    <img id="frenzyImage" src="booster/frenzy.png" style="z-index:101; position:absolute; top:60%; left:1%; display:block; width:6%;height:width; opacity: 0.3">
   </div>
 
 
   <!-- level introduction -->
-  <img id="introductionImage" src="/thegame/buttons/levelselector.png" style="display:none; position:absolute; top:250px; left:600px;">
+  <img id="introductionImage" src="buttons/levelselector.png" style="display:none; position:absolute; top:250px; left:600px;">
 
   <!-- end of game "page"-->
   <div class="container-fluid results" style="display:none; color:white">
     <div class="row">
       <div class="col-lg-10 col-centered"><button id="resultsbtn" onclick="showhideresults()">Toggle</button></div>
+    </div>
+    <div class="row">
+      <div class="col-lg-10 col-centered results-actions">
+        <button id="resultRestartBtn" class="btn btn-light" type="button">Play Again</button>
+        <button id="resultHomeBtn" class="btn btn-outline-light" type="button">Back to Home</button>
+      </div>
     </div>
   </div>
   <div class="container-fluid results" style="display:none; color:white;margin-left:auto;margin-right:auto">
@@ -459,9 +494,9 @@
 
   <!-- pause game interface -->
   <div id="pauseinterface" class="centerpause" style="display:none; position:absolute; top:100px; left:250px;">
-    <div><img id="continuebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="/thegame/buttons/continuebtn.png"> </div>
-    <div><img id="restartbtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="/thegame/buttons/restartbtn.png"> </div>
-    <div><img id="homebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="/thegame/buttons/homebtn.png"> </div>
+    <div><img id="continuebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/continuebtn.png"> </div>
+    <div><img id="restartbtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/restartbtn.png"> </div>
+    <div><img id="homebtn" onmouseover="imagechange(this.id)" onmouseout="imagechangeback(this.id)" src="buttons/homebtn.png"> </div>
   </div>
 
 </body>

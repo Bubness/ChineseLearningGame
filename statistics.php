@@ -3,52 +3,39 @@
 <html>
 
 <head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 	<script type="text/javascript" src="http://code.jquery.com/jquery-latest.min.js"> </script>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
-	<!-- <link rel="stylesheet" type="text/css" href="mystyle.css"> -->
+	<link rel="stylesheet" type="text/css" href="mystyle.css">
 	<title>Statistics</title>
 </head>
 
 <body>
-	<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-		<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
-			<span class="navbar-toggler-icon"></span>
-		</button>
-		<div class="collapse navbar-collapse" id="navbarNavDropdown">
-			<ul class="navbar-nav">
-				<li class="nav-item">
-					<h2 id="overallStats" class="statisticItem nav-link active" onclick="showStats(this.id)">Overall</h2>
-				</li>
-				<li class="nav-item">
-					<h2 id="groupStats" class="statisticItem nav-link" onclick="showStats(this.id)">Groups</h2>
-				</li>
-				<li class="nav-item">
-					<h2 id="levelStats" class="statisticItem nav-link" onclick="showStats(this.id)">Levels</h2>
-				</li>
-				<li class="nav-item">
-					<h2 id="achievmentStats" class="statisticItem nav-link" onclick="showStats(this.id)">Achievments</h2>
-				</li>
-			</ul>
+	<main class="statistics-shell">
+		<h2 class="statistics-title">Learning Statistics</h2>
+		<div class="stat-tabs">
+			<button id="overallStats" class="stat-tab-btn active" type="button" onclick="showStats(this.id)">Overall</button>
+			<button id="groupStats" class="stat-tab-btn" type="button" onclick="showStats(this.id)">Groups</button>
 		</div>
-	</nav>
-	<script>
-		function showStats(buttonID) {
-			const navBarItems = document.getElementsByClassName("statisticItem")
-			const navBarItemClicked = document.getElementById(buttonID)
-			for (const navBarItem of navBarItems) {
-				navBarItem.classList.remove("active")
-			}
-			navBarItemClicked.classList.add("active")
+		<script>
+			function showStats(buttonID) {
+				const navBarItems = document.getElementsByClassName("stat-tab-btn")
+				const navBarItemClicked = document.getElementById(buttonID)
+				for (const navBarItem of navBarItems) {
+					navBarItem.classList.remove("active")
+				}
+				navBarItemClicked.classList.add("active")
 
-			const navBarDatas = document.getElementsByClassName("statisticData")
-			const navBarDataClicked = document.getElementById(buttonID + "Data")
-			for (const navBarData of navBarDatas) {
-				navBarData.style.display = "none"
+				const navBarDatas = document.getElementsByClassName("statisticData")
+				const navBarDataClicked = document.getElementById(buttonID + "Data")
+				for (const navBarData of navBarDatas) {
+					navBarData.style.display = "none"
+				}
+				navBarDataClicked.style.display = "block"
 			}
-			navBarDataClicked.style.display = "block"
-		}
-	</script>
+		</script>
 	<?php
 	$db = new SQLite3('enemyvalues.sq3');
 	//total words known
@@ -166,7 +153,7 @@
 
 	unset($db);
 	?>
-	<div id="overallStatsData" class="statisticData">
+	<div id="overallStatsData" class="statisticData statistics-card">
 		<?php
 		echo "<p>Total Words known: " . $totalWordsKnown[0] . "/" . $totalWords[0] . "</p>
 	<p>Words known well: " . $totalWordsKnownWell[0] . " (20+ score)</p>
@@ -176,7 +163,7 @@
 		?>
 	</div>
 
-	<div id="groupStatsData" class="statisticData" style="display:none">
+	<div id="groupStatsData" class="statisticData statistics-card" style="display:none">
 		<?php
 		for ($i = 1; $i <= $levelGroups[0]; $i++) {
 			echo "<p><b>HSK " . $i . ":</b></p>
@@ -186,6 +173,7 @@
 		}
 		?>
 	</div>
+	</main>
 </body>
 
 </html>

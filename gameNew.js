@@ -34,74 +34,165 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
     let passEnglish = []
     let levelCaps = 1
     let groupSeperatorPoint = 1
-    const getUserRequest = new XMLHttpRequest()
-    getUserRequest.onreadystatechange = function () {
-        if (this.readyState === 4) {
-            const gameStartVariables = this.responseText
-            const parsedGameStartVariables = JSON.parse(gameStartVariables)
-            difficultyLevel = parsedGameStartVariables.currentDifficulty
-            gameMode = parsedGameStartVariables.gamemode
-            if (gameType === "refreshMode") {
-                passWordID = parsedGameStartVariables.descWordByDate["WordID"]
-                passHanzi = parsedGameStartVariables.descWordByDate["Hanzi"]
-                passPinyin = parsedGameStartVariables.descWordByDate["Pinyin"]
-                passEnglish = parsedGameStartVariables.descWordByDate["English"]
-                levelCaps = [0, 25, 50, 100]
-            } else if (gameType === "reviewMode" && reviewPeriod) {
-                passWordID = parsedGameStartVariables.wordsForReview[reviewPeriod]["WordID"]
-                passHanzi = parsedGameStartVariables.wordsForReview[reviewPeriod]["Hanzi"]
-                passPinyin = parsedGameStartVariables.wordsForReview[reviewPeriod]["Pinyin"]
-                passEnglish = parsedGameStartVariables.wordsForReview[reviewPeriod]["English"]
-                levelCaps = [0, 10000]
-            } else {
-                passWordID = parsedGameStartVariables.wordID
-                passHanzi = parsedGameStartVariables.hanziChars
-                passPinyin = parsedGameStartVariables.pinyinChars
-                passEnglish = parsedGameStartVariables.englishChars
-                levelCaps = parsedGameStartVariables.levelCaps
+
+    const loadGameData = () => {
+        setGameLoadingState(true, 'Loading game data...', false)
+        fetch('getgamedata.php', { cache: 'no-store' })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('Failed to fetch game data')
+                }
+                return response.json()
+            })
+            .then((parsedGameStartVariables) => {
+                difficultyLevel = parsedGameStartVariables.currentDifficulty
+                gameMode = parsedGameStartVariables.gamemode
+                if (gameType === "refreshMode") {
+                    const refreshWords = parsedGameStartVariables.descWordByDate || {}
+                    passWordID = refreshWords["WordID"] || []
+                    passHanzi = refreshWords["Hanzi"] || []
+                    passPinyin = refreshWords["Pinyin"] || []
+                    passEnglish = refreshWords["English"] || []
+                    levelCaps = [0, 25, 50, 100]
+                } else if (gameType === "reviewMode" && reviewPeriod) {
+                    const reviewWords = (parsedGameStartVariables.wordsForReview || {})[reviewPeriod] || {}
+                    passWordID = reviewWords["WordID"] || []
+                    passHanzi = reviewWords["Hanzi"] || []
+                    passPinyin = reviewWords["Pinyin"] || []
+                    passEnglish = reviewWords["English"] || []
+                    levelCaps = [0, 10000]
+                } else {
+                    passWordID = parsedGameStartVariables.wordID
+                    passHanzi = parsedGameStartVariables.hanziChars
+                    passPinyin = parsedGameStartVariables.pinyinChars
+                    passEnglish = parsedGameStartVariables.englishChars
+                    levelCaps = parsedGameStartVariables.levelCaps
+                }
+                groupSeperatorPoint = parsedGameStartVariables.groupSeperatorPoints
+                setGameLoadingState(false)
+                startGameRuntime()
+            })
+            .catch((error) => {
+                console.error('Unable to start game:', error)
+                setGameLoadingState(true, 'Unable to load game data. Check connection and try again.', true)
+            })
+    }
+
+    const setGameLoadingState = (isLoading, message, showRetry = false) => {
+        const loadingOverlay = document.getElementById('gameLoadingOverlay')
+        if (!loadingOverlay) {
+            return
+        }
+        loadingOverlay.style.display = isLoading ? 'flex' : 'none'
+        if (message) {
+            const loadingContent = loadingOverlay.querySelector('.game-loading-content')
+            if (loadingContent) {
+                loadingContent.textContent = message
             }
-            groupSeperatorPoint = parsedGameStartVariables.groupSeperatorPoints
+        }
+        const loadingRetryBtn = document.getElementById('gameLoadingRetry')
+        if (loadingRetryBtn) {
+            loadingRetryBtn.style.display = showRetry ? 'inline-flex' : 'none'
         }
     }
 
-    // false so it doesnt show undefined at start
-    getUserRequest.open('GET', 'getgamedata.php', false)
-    getUserRequest.send()
-
+    const startGameRuntime = () => {
     // displaying game canvas and input bar
     const levelChoice = gameType ? "Custom" : levelStart === levelEnd ? levelStart : levelStart + " - " + levelEnd
-    const background = '/thegame/backgrounds/background' + levelStart + '.gif'
+    const background = 'backgrounds/background' + levelStart + '.gif'
     document.body.style.background = 'url(' + background + ') no-repeat fixed'
     document.body.style.backgroundSize = 'cover'
     const gameMenu = document.getElementById('gameMenu')
     const pane = document.getElementById('pane')
+    const controlBar = document.getElementById('inGameControlBar')
+    const controlPauseBtn = document.getElementById('controlPauseBtn')
+    const controlRestartBtn = document.getElementById('controlRestartBtn')
+    const controlHomeBtn = document.getElementById('controlHomeBtn')
+    const controlSlowBtn = document.getElementById('controlSlowBtn')
+    const controlFreezeBtn = document.getElementById('controlFreezeBtn')
+    const controlFrenzyBtn = document.getElementById('controlFrenzyBtn')
+    const supportsBoosters = gameMode === 'Endurance' || gameMode === 'Freestyle'
     if (gameMenu) {
         gameMenu.style.display = 'none'
     }
     if (pane) {
         pane.style.display = 'block'
     }
+    if (controlBar) {
+        controlBar.style.display = 'flex'
+    }
+    if (controlPauseBtn) {
+        controlPauseBtn.textContent = 'Pause'
+    }
+    ;[controlSlowBtn, controlFreezeBtn, controlFrenzyBtn].forEach(function (btn) {
+        if (btn) {
+            btn.style.display = supportsBoosters ? 'inline-flex' : 'none'
+        }
+    })
 
     // initialising canvas and game
     const c = document.getElementById('pane').getContext('2d')
-    c.canvas.width = window.innerWidth
-    c.canvas.height = window.innerHeight
-    let w = c.canvas.width
-    let h = c.canvas.height
+    const rootElement = document.documentElement
+
+    function getViewportDimensions() {
+        if (window.visualViewport) {
+            return {
+                width: Math.floor(window.visualViewport.width),
+                height: Math.floor(window.visualViewport.height)
+            }
+        }
+        return {
+            width: window.innerWidth,
+            height: window.innerHeight
+        }
+    }
+
+    function updateKeyboardInset() {
+        if (!window.visualViewport) {
+            rootElement.style.setProperty('--keyboard-offset', '0px')
+            document.body.classList.remove('keyboard-open')
+            return
+        }
+
+        const vv = window.visualViewport
+        const keyboardOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+        rootElement.style.setProperty('--keyboard-offset', keyboardOffset + 'px')
+        document.body.classList.toggle('keyboard-open', keyboardOffset > 120)
+    }
+
+    function resizeCanvas() {
+        const viewport = getViewportDimensions()
+        const dpr = window.devicePixelRatio || 1
+        c.canvas.width = Math.floor(viewport.width * dpr)
+        c.canvas.height = Math.floor(viewport.height * dpr)
+        c.canvas.style.width = viewport.width + 'px'
+        c.canvas.style.height = viewport.height + 'px'
+        c.setTransform(dpr, 0, 0, dpr, 0, 0)
+        updateKeyboardInset()
+    }
+
+    resizeCanvas()
+    let w = getViewportDimensions().width
+    let h = getViewportDimensions().height
     let gameState = 'play'
     let gameResult = ''
-    const FPS = 60 // In FPS
-    let introTimer = 2 * FPS // seconds
+    const BASE_FPS = 60
+    let introTimer = 2 * BASE_FPS
+    let lastFrameTimestamp = null
 
 
     if (typeof window !== 'undefined') {
         function windowResize() {
-            c.canvas.width = window.innerWidth
-            c.canvas.height = window.innerHeight
-            w = c.canvas.width
-            h = c.canvas.height
+            resizeCanvas()
+            const viewport = getViewportDimensions()
+            w = viewport.width
+            h = viewport.height
         };
         window.addEventListener('resize', windowResize)
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', windowResize)
+            window.visualViewport.addEventListener('scroll', updateKeyboardInset)
+        }
     }
 
     // timer for minion spawns, enemies, lives, combo, gameclock
@@ -114,18 +205,18 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
     const enemies = [] // enemy array to be filled 
     let initialEnemies = 1 // starting number of enemies
     let numEnemies = initialEnemies // increments
-    const practiceTimerLength = 10 * FPS // seconds on LHS * (ms->sec convert)
+    const practiceTimerLength = 10 * BASE_FPS // seconds on LHS * (ms->sec convert)
     let practiceTimeRemaining = practiceTimerLength
     let score = 0
     let arrNumber = -1
     let boostArrNumber = 0
     let roundCount = (levelEnd - levelStart) > 0 ? 2600 : 0// === fix this ===
     let initialSpeed = 1 // === try convert to WPM ===
-    const initialEnemySpawnRate = 5 * FPS //= ==need to convert to seconds ===
-    let gameClock = 180 * FPS // seconds
+    const initialEnemySpawnRate = 5 * BASE_FPS //= ==need to convert to seconds ===
+    let gameClock = 180 * BASE_FPS // seconds
     let timePlayed = 0 // updates players time played every 15 secs
     const updateTimeInterval = 5 // number of seconds between each timePlayed update
-    const minutesConvertRate = 60 * FPS
+    const minutesConvertRate = 60 * BASE_FPS
     const secondsConvertRate = minutesConvertRate / 60
     let minutes = gameClock / minutesConvertRate
     let seconds = (gameClock % minutesConvertRate) / secondsConvertRate
@@ -133,7 +224,7 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
     // combos and boosters
     let wordStreak = 0
     let boostTimer = 0 // no boost active at start
-    const boostLength = 10 * FPS // seconds 
+    const boostLength = 10 * BASE_FPS // seconds 
     const firstBoostCombo = 10
     const secondBoostCombo = 20
     const thirdBoostCombo = 30
@@ -174,7 +265,14 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
     const hsk1engBooster = passPinyin.slice(0, levelCaps[levelEnd])
 
     // intro animation
-    function introduction() {
+    function introduction(timestamp) {
+        if (lastFrameTimestamp === null) {
+            lastFrameTimestamp = timestamp
+        }
+        const elapsedMs = Math.max(0, timestamp - lastFrameTimestamp)
+        const frameScale = Math.min(2.5, elapsedMs / (1000 / BASE_FPS) || 1)
+        lastFrameTimestamp = timestamp
+
         c.save()
         c.fillStyle = 'rgb(255,255,255)'
         c.fillRect(0, 0, w, h)
@@ -185,22 +283,29 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         c.fillText('Level ' + levelChoice, w * 0.5, h * 0.5)
         c.restore()
         if (introTimer > 0) {
-            introTimer -= 1
+            introTimer -= frameScale
             requestAnimationFrame(introduction)
         } else {
             // display game and start running
             document.getElementById('inputtext').style.display = 'block'
+            textinput.focus()
             if (gameMode === 'Endurance' || gameMode === 'Freestyle') {
                 document.getElementById('boosterImages').style.display = 'block'
             }
-            updateAll()
+            lastFrameTimestamp = null
+            requestAnimationFrame(updateAll)
         }
     }
-    introduction()
+    requestAnimationFrame(introduction)
 
     // text box related variables
     let userInputText = ''
     const textinput = document.getElementById('inputtext')
+    if (pane && textinput) {
+        pane.addEventListener('pointerdown', function () {
+            textinput.focus()
+        })
+    }
     textinput.addEventListener('keypress', function (event) {
         if (event.key === 'Enter') {
             event.preventDefault()
@@ -208,48 +313,133 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             document.getElementById('inputtext').value = ''
         }
     })
+    textinput.addEventListener('focus', function () {
+        updateKeyboardInset()
+    })
+    textinput.addEventListener('blur', function () {
+        setTimeout(updateKeyboardInset, 50)
+    })
+
+    function syncBoosterControls() {
+        if (controlSlowBtn) {
+            controlSlowBtn.disabled = !slowMoBooster
+        }
+        if (controlFreezeBtn) {
+            controlFreezeBtn.disabled = !freezerBooster
+        }
+        if (controlFrenzyBtn) {
+            controlFrenzyBtn.disabled = !frenzyBooster
+        }
+    }
+
+    function resumeGame() {
+        if (gameState === 'finish') {
+            return
+        }
+        gameState = 'play'
+        if (controlPauseBtn) {
+            controlPauseBtn.textContent = 'Pause'
+        }
+        document.getElementById('pauseinterface').style.display = 'none'
+        lastFrameTimestamp = null
+        requestAnimationFrame(updateAll)
+    }
+
+    function pauseGame() {
+        if (gameState !== 'play') {
+            return
+        }
+        gameState = 'paused'
+        if (controlPauseBtn) {
+            controlPauseBtn.textContent = 'Resume'
+        }
+        Pause()
+    }
+
+    function navigateWithTransition(targetUrl, shouldReload) {
+        if (shouldReload) {
+            sessionStorage.setItem('reloading', 'true')
+        }
+        document.body.classList.add('page-transition-out')
+        setTimeout(function () {
+            window.location.href = targetUrl
+        }, 220)
+    }
+
+    function restartGame() {
+        document.getElementById('pauseinterface').style.display = 'none'
+        navigateWithTransition('homepage.php', true)
+    }
+
+    function goHome() {
+        document.getElementById('pauseinterface').style.display = 'none'
+        navigateWithTransition('homepage.php', false)
+    }
 
     const contBtn = document.getElementById('continuebtn')
     contBtn.addEventListener('click', function (event) {
         event.preventDefault()
-        gameState = 'play'
-        document.getElementById('pauseinterface').style.display = 'none'
-        updateAll()
+        resumeGame()
     })
 
     const restBtn = document.getElementById('restartbtn')
     restBtn.addEventListener('click', function (event) {
         event.preventDefault()
-        document.getElementById('restartbtn').click()
-        document.getElementById('pauseinterface').style.display = 'none'
-        sessionStorage.setItem('reloading', 'true')
-        window.location.href = '/thegame/homepage.php'
+        restartGame()
     })
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
             event.preventDefault()
             if (gameState === 'play') {
-                gameState = 'paused'
-                Pause()
+                pauseGame()
             } else if (gameState === 'finish') {
 
             } else {
-                gameState = 'play'
-                document.getElementById('pauseinterface').style.display = 'none'
-                updateAll()
+                resumeGame()
             }
         }
     })
 
     // slowMoButton activation
+    function activateSlowMoBooster() {
+        if (!slowMoBooster) {
+            return
+        }
+        boosterState = 'slowMotionState'
+        document.getElementById('slowMoImage').style.opacity = '0.3'
+        boostTimer = boostLength
+        slowMoBooster = false
+        syncBoosterControls()
+    }
+
+    function activateFreezerBooster() {
+        if (!freezerBooster) {
+            return
+        }
+        boosterState = 'freezeMotionState'
+        document.getElementById('freezeImage').style.opacity = '0.3'
+        boostTimer = boostLength
+        freezerBooster = false
+        syncBoosterControls()
+    }
+
+    function activateFrenzyBooster() {
+        if (!frenzyBooster) {
+            return
+        }
+        boosterState = 'frenzyState'
+        document.getElementById('frenzyImage').style.opacity = '0.3'
+        boostTimer = boostLength
+        lives += 5
+        frenzyBooster = false
+        syncBoosterControls()
+    }
+
     document.addEventListener('keydown', function (event) {
         if (event.altKey && event.key === '1' && slowMoBooster) {
             event.preventDefault()
-            boosterState = 'slowMotionState'
-            document.getElementById('slowMoImage').style.opacity = '0.3'
-            boostTimer = boostLength
-            slowMoBooster = false
+            activateSlowMoBooster()
         }
     })
 
@@ -257,10 +447,7 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
     document.addEventListener('keydown', function (event) {
         if (event.altKey && event.key === '2' && freezerBooster) {
             event.preventDefault()
-            boosterState = 'freezeMotionState'
-            document.getElementById('freezeImage').style.opacity = '0.3'
-            boostTimer = boostLength
-            freezerBooster = false
+            activateFreezerBooster()
         }
     })
 
@@ -268,13 +455,86 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
     document.addEventListener('keydown', function (event) {
         if (event.altKey && event.key === '3' && frenzyBooster) {
             event.preventDefault()
-            boosterState = 'frenzyState'
-            document.getElementById('frenzyImage').style.opacity = '0.3'
-            boostTimer = boostLength
-            lives += 5
-            frenzyBooster = false
+            activateFrenzyBooster()
         }
     })
+
+    const slowMoImage = document.getElementById('slowMoImage')
+    const freezeImage = document.getElementById('freezeImage')
+    const frenzyImage = document.getElementById('frenzyImage')
+    if (slowMoImage) {
+        slowMoImage.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            activateSlowMoBooster()
+        })
+    }
+    if (freezeImage) {
+        freezeImage.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            activateFreezerBooster()
+        })
+    }
+    if (frenzyImage) {
+        frenzyImage.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            activateFrenzyBooster()
+        })
+    }
+    if (controlPauseBtn) {
+        controlPauseBtn.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            if (gameState === 'play') {
+                pauseGame()
+            } else {
+                resumeGame()
+            }
+        })
+    }
+    if (controlRestartBtn) {
+        controlRestartBtn.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            restartGame()
+        })
+    }
+    if (controlHomeBtn) {
+        controlHomeBtn.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            goHome()
+        })
+    }
+    if (controlSlowBtn) {
+        controlSlowBtn.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            activateSlowMoBooster()
+        })
+    }
+    if (controlFreezeBtn) {
+        controlFreezeBtn.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            activateFreezerBooster()
+        })
+    }
+    if (controlFrenzyBtn) {
+        controlFrenzyBtn.addEventListener('pointerdown', function (event) {
+            event.preventDefault()
+            activateFrenzyBooster()
+        })
+    }
+    const resultRestartBtn = document.getElementById('resultRestartBtn')
+    const resultHomeBtn = document.getElementById('resultHomeBtn')
+    if (resultRestartBtn) {
+        resultRestartBtn.addEventListener('click', function (event) {
+            event.preventDefault()
+            restartGame()
+        })
+    }
+    if (resultHomeBtn) {
+        resultHomeBtn.addEventListener('click', function (event) {
+            event.preventDefault()
+            goHome()
+        })
+    }
+    syncBoosterControls()
 
     function Pause() {
         setTimeout(() => {
@@ -283,15 +543,13 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             c.fillStyle = 'rgba(0,0,0,0.5)'
             c.fillRect(0, 0, w, h)
             c.restore()
-        }, FPS)
+        }, BASE_FPS)
     }
 
     const homeBtn = document.getElementById('homebtn')
     homeBtn.addEventListener('click', function (event) {
         event.preventDefault()
-        document.getElementById('homebtn').click()
-        document.getElementById('pauseinterface').style.display = 'none'
-        window.location.href = '/thegame/homepage.php'
+        goHome()
     })
 
     function comboBoosterCheck() {
@@ -337,10 +595,19 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         numEnemies -= 1
     }
 
-    function updateAll() {
+    function updateAll(timestamp) {
+        if (lastFrameTimestamp === null) {
+            lastFrameTimestamp = timestamp
+        }
+        const elapsedMs = Math.max(0, timestamp - lastFrameTimestamp)
+        const frameScale = Math.min(2.5, elapsedMs / (1000 / BASE_FPS) || 1)
+        const viewportSpeedScale = Math.max(0.45, Math.min(1, h / Math.max(window.innerHeight, h)))
+        const movementFrameScale = frameScale * viewportSpeedScale
+        lastFrameTimestamp = timestamp
+
         // Update user playtime
-        timePlayed += 1
-        if (timePlayed >= updateTimeInterval * FPS) {
+        timePlayed += frameScale
+        if (timePlayed >= updateTimeInterval * BASE_FPS) {
             updateTimePlayed(updateTimeInterval)
             timePlayed = 0
         }
@@ -357,7 +624,7 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             } else if (boosterState === 'freezeMotionState') {
                 enemy.dy = 0
             }
-            enemy.move()
+            enemy.move(movementFrameScale)
             if (enemy.y + enemy.size / 2 > h && enemy.passfail === '') {
                 enemy.passfail = 'fail'
                 enemy.size = 0
@@ -373,11 +640,11 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         // Move boosters
         for (let i = 0; i < numBoosters; i++) {
             const booster = boosters[i]
-            booster.move()
+            booster.move(movementFrameScale)
         }
 
         // boost timer decrement
-        if (boostTimer >= 0) { boostTimer -= 1 }
+        if (boostTimer >= 0) { boostTimer -= frameScale }
 
         // Erase everything, add redness depending on lives left
         c.clearRect(0, 0, w, h)
@@ -439,14 +706,17 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
                     case 'slowmo':
                         document.getElementById('slowMoImage').style.opacity = '1'
                         slowMoBooster = true
+                        syncBoosterControls()
                         break
                     case 'freezer':
                         document.getElementById('freezeImage').style.opacity = '1'
                         freezerBooster = true
+                        syncBoosterControls()
                         break
                     case 'freepts':
                         document.getElementById('frenzyImage').style.opacity = '1'
                         frenzyBooster = true
+                        syncBoosterControls()
                         break
                 }
             }
@@ -461,16 +731,16 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         // enemy spawn rate
         switch (boosterState) {
             case 'slowMotionState':
-                respawnTimer += 0.5 * (1 + difficultyLevel / Math.max(1, 10 - numEnemies))// half speed
+                respawnTimer += frameScale * 0.5 * (1 + difficultyLevel / Math.max(1, 10 - numEnemies))// half speed
                 break
             case 'freezeMotionState':
                 respawnTimer += 0 // 0 speed
                 break
             case 'frenzyState':
-                respawnTimer += 1 + difficultyLevel / Math.max(1, 10 - numEnemies) // no change
+                respawnTimer += frameScale * (1 + difficultyLevel / Math.max(1, 10 - numEnemies)) // no change
                 break
             default:
-                respawnTimer += 1 + difficultyLevel / Math.max(1, 10 - numEnemies) // default speed
+                respawnTimer += frameScale * (1 + difficultyLevel / Math.max(1, 10 - numEnemies)) // default speed
         }
 
         // check if conditions met to spawn enemy
@@ -478,7 +748,7 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             EnemySpawn()
             respawnTimer = 0
         } else if (gameMode === 'Practice') {
-            practiceTimeRemaining -= 1
+            practiceTimeRemaining -= frameScale
         }
 
         // check if the game is over
@@ -489,29 +759,45 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             gameResult = gameOverResult.gameResult
         }
 
-        // Show the score/clock/lives/gamemode/level on the screen
+        // Show score/clock/lives/level in a responsive HUD
         c.save()
-        c.fillStyle = 'rgb(192,192,192)'
-        c.fillRect(0, 0, w, 40)
+        const compactHud = w < 900
+        const hudHeight = compactHud ? 64 : 46
+        const hudPrimaryFont = compactHud ? (w < 520 ? 11 : 13) : 18
+        const hudSecondaryFont = compactHud ? (w < 520 ? 10 : 12) : 14
+        const topLineY = compactHud ? 24 : 30
+        const bottomLineY = compactHud ? 48 : 0
+        const sidePadding = compactHud ? 10 : 14
+
+        c.fillStyle = 'rgba(22, 28, 38, 0.9)'
+        c.fillRect(0, 0, w, hudHeight)
         c.fillStyle = 'white'
-        c.font = '20pt sans-serif'
-        c.fillText('Lives remaining: ' + currentLives, w * 0.03, 30)
+        c.font = hudPrimaryFont + 'pt sans-serif'
+
+        c.textAlign = 'start'
+        c.fillText('Lives: ' + currentLives, sidePadding, topLineY)
+        c.textAlign = 'center'
+        c.fillText('Level ' + levelChoice, w * 0.5, topLineY)
+        c.textAlign = 'end'
+
         if (gameMode === 'Beat The Clock') {
-            gameClock -= 1
+            gameClock -= frameScale
             minutes = Math.floor(gameClock / minutesConvertRate)
             seconds = ('0' + Math.floor((gameClock % minutesConvertRate) / secondsConvertRate)).slice(-2)
-            c.fillText('Timer: ' + minutes + ':' + seconds, w * 0.25, 30)
-        }
-        c.fillText('Streak: ' + wordStreak, w * 0.7, 30)
-        c.textAlign = 'center'
-        c.fillText('Level ' + levelChoice, w * 0.5, 30)
-        c.textAlign = 'end'
-        if (gameMode === 'Regular' || gameMode === 'Practice') {
-            c.fillText('Enemies: ' + (40 - numEnemies), w * 0.99, 30)
+            c.fillText('Time: ' + minutes + ':' + seconds, w - sidePadding, topLineY)
+        } else if (gameMode === 'Regular' || gameMode === 'Practice') {
+            c.fillText('Enemies: ' + Math.max(0, 40 - numEnemies), w - sidePadding, topLineY)
         } else {
-            c.fillText('Score: ' + score, w * 0.97, 30)
+            c.fillText('Score: ' + score, w - sidePadding, topLineY)
         }
-        // c.fillText('Combo Timer: '+boostTimer, w*0.2,30);
+
+        if (compactHud) {
+            c.font = hudSecondaryFont + 'pt sans-serif'
+            c.textAlign = 'start'
+            c.fillText('Mode: ' + gameMode, sidePadding, bottomLineY)
+            c.textAlign = 'end'
+            c.fillText('Streak: ' + wordStreak, w - sidePadding, bottomLineY)
+        }
         c.restore()
         // Do it all again in a little while
         // Only animate if the game isn't over
@@ -608,18 +894,37 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             lastNameCell.appendChild(document.createTextNode('\xa0\xa0' + successEnglish[i] + '\xa0\xa0'))
         }
         document.getElementById('pane').style.display = 'none'
+        if (controlBar) {
+            controlBar.style.display = 'none'
+        }
         const divs = document.getElementsByClassName('results')
         for (let i = 0; i < divs.length; i++) {
             divs[i].style.display = 'block'
+            requestAnimationFrame(function () {
+                divs[i].classList.add('results-visible')
+            })
         }
         document.getElementById('failureTable').appendChild(table)
         document.getElementById('successTable').appendChild(successTable)
         endgameDisplayLayout()
     }
+    }
+
+    const loadingRetryBtn = document.getElementById('gameLoadingRetry')
+    if (loadingRetryBtn) {
+        loadingRetryBtn.onclick = function () {
+            loadGameData()
+        }
+    }
+    loadGameData()
 }
 
 function endgameDisplayLayout() {
     document.getElementById('inputtext').style.display = 'none'
+    const controlBar = document.getElementById('inGameControlBar')
+    if (controlBar) {
+        controlBar.style.display = 'none'
+    }
     document.getElementById('slowMoImage').style.opacity = '0.3'
     document.getElementById('freezeImage').style.opacity = '0.3'
     document.getElementById('frenzyImage').style.opacity = '0.3'
@@ -651,9 +956,9 @@ function Enemy(gameMode, initialSpeed, c, w, wordID, hsk1, hsk1pin, hsk1eng) {
     }
     this.init()
 
-    this.move = function () {
+    this.move = function (frameScale = 1) {
         const s = this.size
-        this.y += this.dy
+        this.y += this.dy * frameScale
     }
 
     this.draw = function () {
@@ -741,9 +1046,9 @@ function Booster(boosterType, c, w, h, wordIDBooster, hsk1Booster, hsk1pinBooste
     }
     this.init()
 
-    this.move = function () {
+    this.move = function (frameScale = 1) {
         const s = this.size
-        this.y += this.dy
+        this.y += this.dy * frameScale
         if (this.y + s / 2 > h && this.passfail === '') {
             this.passfail = 'fail'
             this.size = 0
