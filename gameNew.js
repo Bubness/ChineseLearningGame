@@ -1,3 +1,5 @@
+import { runLearningMode } from './scripts/learningMode.js'
+
 if (typeof window !== 'undefined') {
     window.onload = function () {
         const reloading = sessionStorage.getItem('reloading')
@@ -15,6 +17,7 @@ function restartLevel() {
 }
 
 function Game(levelStart, levelEnd, gameType, reviewPeriod) {
+    const LEARNING_MODE_QUESTION_TARGET = 10
     // removing any stored levelStart
     if (typeof window !== 'undefined') {
         localStorage.removeItem('levelMinimum')
@@ -47,6 +50,9 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             .then((parsedGameStartVariables) => {
                 difficultyLevel = parsedGameStartVariables.currentDifficulty
                 gameMode = parsedGameStartVariables.gamemode
+                if (gameMode === 'Sentence Mode') {
+                    gameMode = 'Learning'
+                }
                 if (gameType === "refreshMode") {
                     const refreshWords = parsedGameStartVariables.descWordByDate || {}
                     passWordID = refreshWords["WordID"] || []
@@ -67,6 +73,11 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
                     passPinyin = parsedGameStartVariables.pinyinChars
                     passEnglish = parsedGameStartVariables.englishChars
                     levelCaps = parsedGameStartVariables.levelCaps
+                }
+                if (gameMode === 'Learning' && (Number(levelStart) < 25 || Number(levelEnd) > 48)) {
+                    setGameLoadingState(false)
+                    alert('Sentence Mode is currently available for HSK 4 levels only (25-48).')
+                    return
                 }
                 groupSeperatorPoint = parsedGameStartVariables.groupSeperatorPoints
                 setGameLoadingState(false)
@@ -129,6 +140,37 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             btn.style.display = supportsBoosters ? 'inline-flex' : 'none'
         }
     })
+
+    // Learning mode runs on an HTML quiz overlay instead of canvas movement.
+    if (gameMode === 'Learning') {
+        const words = passWordID.map(function (id, idx) {
+            return {
+                wordID: id,
+                hanzi: passHanzi[idx],
+                pinyin: passPinyin[idx],
+                english: passEnglish[idx]
+            }
+        })
+        const hsk4PoolLimit = levelCaps[Math.min(4, levelCaps.length - 1)]
+        const distractorPool = passWordID.slice(0, hsk4PoolLimit).map(function (id, idx) {
+            return {
+                wordID: id,
+                hanzi: passHanzi[idx],
+                pinyin: passPinyin[idx],
+                english: passEnglish[idx]
+            }
+        })
+        runLearningMode({
+            levelChoice: levelChoice,
+            wordsInLevel: words.slice(levelCaps[levelStart - 1], levelCaps[levelEnd]),
+            distractorPool: distractorPool,
+            onCorrectWord: databaseScoreUpdate,
+            onTimeTick: updateTimePlayed,
+            onRestart: restartGame,
+            onHome: goHome
+        })
+        return
+    }
 
     // initialising canvas and game
     const c = document.getElementById('pane').getContext('2d')
@@ -244,6 +286,9 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         case 'Endurance':
             lives = 5
             break
+        case 'Learning':
+            lives = 5
+            break
         case 'Freestyle':
             lives = 99999
             break
@@ -279,7 +324,7 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
         c.textAlign = 'center'
         c.fillStyle = 'rgba(0,0,0,' + (0.2 + introTimer / 120) + ')'
         c.font = '50pt sans-serif'
-        c.fillText(gameMode, w * 0.5, h * 0.3)
+        c.fillText(gameMode === 'Learning' ? 'Sentence Mode' : gameMode, w * 0.5, h * 0.3)
         c.fillText('Level ' + levelChoice, w * 0.5, h * 0.5)
         c.restore()
         if (introTimer > 0) {
@@ -785,6 +830,8 @@ function Game(levelStart, levelEnd, gameType, reviewPeriod) {
             minutes = Math.floor(gameClock / minutesConvertRate)
             seconds = ('0' + Math.floor((gameClock % minutesConvertRate) / secondsConvertRate)).slice(-2)
             c.fillText('Time: ' + minutes + ':' + seconds, w - sidePadding, topLineY)
+        } else if (gameMode === 'Learning') {
+            c.fillText('Questions: ' + Math.max(0, LEARNING_MODE_QUESTION_TARGET - numEnemies), w - sidePadding, topLineY)
         } else if (gameMode === 'Regular' || gameMode === 'Practice') {
             c.fillText('Enemies: ' + Math.max(0, 40 - numEnemies), w - sidePadding, topLineY)
         } else {
@@ -1093,6 +1140,12 @@ function spawnEnemyCheck(gameMode, respawnTimer, initialEnemySpawnRate, numEnemi
                 return true
             }
             break
+        case 'Learning':
+            if (respawnTimer > initialEnemySpawnRate && numEnemies < 10) {
+                respawnTimer = 0
+                return true
+            }
+            break
         case 'Practice':
             if (enemiesAlive === 0 && practiceTimeRemaining === 0) {
                 return true
@@ -1122,6 +1175,17 @@ function isGameOver(gameMode, currentLives, enemiesAlive, numEnemies, gameClock,
                 gameResult = 'fail'
                 return { gameState, gameResult }
             } else if (enemiesAlive === 0 && numEnemies >= 40) {
+                gameState = 'finish'
+                gameResult = 'pass'
+                return { gameState, gameResult }
+            }
+            break
+        case 'Learning':
+            if (currentLives <= 0) {
+                gameState = 'finish'
+                gameResult = 'fail'
+                return { gameState, gameResult }
+            } else if (enemiesAlive === 0 && numEnemies >= 10) {
                 gameState = 'finish'
                 gameResult = 'pass'
                 return { gameState, gameResult }
